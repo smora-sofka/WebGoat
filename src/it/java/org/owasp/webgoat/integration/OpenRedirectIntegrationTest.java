@@ -7,14 +7,48 @@ package org.owasp.webgoat.integration;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.CoreMatchers.containsString;
 import static org.hamcrest.CoreMatchers.is;
+import static org.hamcrest.CoreMatchers.endsWith;
 import static org.hamcrest.MatcherAssert.assertThat;
 
 import io.restassured.path.json.JsonPath;
 import java.util.HashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 public class OpenRedirectIntegrationTest extends IntegrationTest {
+
+  @Test
+  void realRedirectAllowsExactApprovedDestination() {
+    given()
+        .redirects().follow(false)
+        .cookie("JSESSIONID", getWebGoatCookie())
+        .queryParam("url", "https://example.com")
+        .get(webGoatUrlConfig.url("OpenRedirect/realRedirect"))
+        .then()
+        .statusCode(302)
+        .header("Location", is("https://example.com"));
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {
+    "https://attacker.example",
+    "//attacker.example",
+    "https://example.com.attacker.example",
+    "https://example.com@attacker.example",
+    "https://example.com/%0d%0aLocation:https://attacker.example"
+  })
+  void realRedirectRejectsExternalDestinationsOverHttp(String url) {
+    given()
+        .redirects().follow(false)
+        .cookie("JSESSIONID", getWebGoatCookie())
+        .queryParam("url", url)
+        .get(webGoatUrlConfig.url("OpenRedirect/realRedirect"))
+        .then()
+        .statusCode(302)
+        .header("Location", endsWith("/welcome.mvc"));
+  }
 
   @Test
   public void runTests() {
