@@ -7,8 +7,11 @@ package org.owasp.webgoat.lessons.openredirect;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.owasp.webgoat.container.lessons.Category;
 import org.springframework.web.servlet.ModelAndView;
+import org.springframework.web.servlet.view.RedirectView;
 
 class OpenRedirectLessonMetadataTest {
 
@@ -37,9 +40,24 @@ class OpenRedirectLessonMetadataTest {
   }
 
   @Test
-  void realRedirectReturnsRedirectPrefixForSuppliedUrl() {
-    ModelAndView response = realRedirect.real("https://attacker.example");
+  void realRedirectAllowsExactApprovedDestination() {
+    ModelAndView response = realRedirect.real("https://example.com");
 
-    assertThat(response.getViewName()).isEqualTo("redirect:https://attacker.example");
+    assertThat(((RedirectView) response.getView()).getUrl()).isEqualTo("https://example.com");
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {
+    "https://attacker.example",
+    "//attacker.example",
+    "https://example.com.attacker.example",
+    "https://example.com@attacker.example",
+    "https://example.com/%0d%0aLocation:https://attacker.example",
+    "javascript:alert(1)",
+    ""
+  })
+  void realRedirectFallsBackForUnapprovedDestinations(String url) {
+    assertThat(((RedirectView) realRedirect.real(url).getView()).getUrl())
+        .isEqualTo("/welcome.mvc");
   }
 }
