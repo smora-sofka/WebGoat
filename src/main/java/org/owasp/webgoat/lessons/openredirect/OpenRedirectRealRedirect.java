@@ -8,16 +8,21 @@ import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
+import org.springframework.web.servlet.view.RedirectView;
 
 /**
- * Provides a real 302 redirect for experimentation separate from assignment scoring.
+ * Provides an allowlisted 302 redirect for the secure-development lab, separate from assignment scoring.
  */
 @Controller
 public class OpenRedirectRealRedirect {
 
   @GetMapping("/OpenRedirect/realRedirect")
   public ModelAndView real(@RequestParam("url") String url) {
-    // Intentionally vulnerable: no validation
-    return new ModelAndView("redirect:" + url);
+    // Return server-controlled values; never concatenate an untrusted redirect destination.
+    RedirectView redirect = new RedirectView("/welcome.mvc", true, true, false);
+    if ("https://example.com".equals(url)) {
+      redirect.setUrl("https://example.com");
+    }
+    return new ModelAndView(redirect);
   }
 }
